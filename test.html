@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group Balance</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      background-color: #f3f4f6;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 40px 20px;
+      color: #111827;
+    }
+
+    .container {
+      width: 420px;
+      background: #ffffff;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    header {
+      background: linear-gradient(135deg, #2563eb, #1e3a8a);
+      color: white;
+      padding: 20px 25px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.3em;
+      font-weight: 500;
+    }
+
+    .balance-box {
+      padding: 25px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .balance-box h2 {
+      margin: 0;
+      font-size: 1em;
+      color: #6b7280;
+    }
+
+    #balance {
+      display: block;
+      font-size: 2.2em;
+      font-weight: 600;
+      margin-top: 5px;
+      color: #111827;
+    }
+
+    .controls {
+      padding: 20px 25px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .controls input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 1em;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .controls input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px 0;
+      font-size: 1em;
+      font-weight: 500;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    #add {
+      background: #16a34a;
+      color: white;
+    }
+
+    #add:hover {
+      background: #15803d;
+    }
+
+    #take {
+      background: #dc2626;
+      color: white;
+    }
+
+    #take:hover {
+      background: #b91c1c;
+    }
+
+    .transactions {
+      padding: 20px 25px;
+    }
+
+    .transactions h3 {
+      margin-top: 0;
+      font-size: 1.1em;
+      color: #374151;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    li {
+      display: flex;
+      flex-direction: column;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    li span {
+      font-size: 0.9em;
+      color: #6b7280;
+    }
+
+    .amount {
+      font-weight: 600;
+      font-size: 1em;
+    }
+
+    .add .amount {
+      color: #16a34a;
+    }
+
+    .take .amount {
+      color: #dc2626;
+    }
+
+    .comment {
+      font-size: 0.85em;
+      color: #4b5563;
+      margin-top: 3px;
+    }
+
+    .empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 30px 0;
+      font-size: 0.95em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Group Balance</h1>
+    </header>
+
+    <div class="balance-box">
+      <h2>Current Balance</h2>
+      <span id="balance">0 ₪</span>
+    </div>
+
+    <div class="controls">
+      <input type="number" id="amount" placeholder="Enter amount" />
+      <input type="text" id="comment" placeholder="Enter description or reason" />
+      <div class="button-group">
+        <button id="add">Add</button>
+        <button id="take">Take</button>
+      </div>
+    </div>
+
+    <div class="transactions">
+      <h3>Transaction History</h3>
+      <ul id="transactions"></ul>
+    </div>
+  </div>
+
+  <script>
+    let balance = parseFloat(localStorage.getItem("balance")) || 0;
+    let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+    const balanceDisplay = document.getElementById("balance");
+    const amountInput = document.getElementById("amount");
+    const commentInput = document.getElementById("comment");
+    const transactionsList = document.getElementById("transactions");
+
+    function updateBalance() {
+      balanceDisplay.textContent = balance.toFixed(2) + " ₪";
+      localStorage.setItem("balance", balance.toFixed(2));
+    }
+
+    function renderTransactions() {
+      transactionsList.innerHTML = "";
+      if (transactions.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = "No transactions yet.";
+        empty.classList.add("empty");
+        transactionsList.appendChild(empty);
+        return;
+      }
+
+      transactions.slice().reverse().forEach(t => {
+        const li = document.createElement("li");
+        li.classList.add(t.amount > 0 ? "add" : "take");
+        li.innerHTML = `
+          <div class="amount">${t.amount > 0 ? "+" : ""}${t.amount.toFixed(2)} ₪</div>
+          ${t.comment ? `<div class="comment">${t.comment}</div>` : ""}
+          <span>${t.time}</span>
+        `;
+        transactionsList.appendChild(li);
+      });
+    }
+
+    function addTransaction(type, amount, comment) {
+      const time = new Date().toLocaleString();
+      const transaction = { type, amount, comment, time };
+      transactions.push(transaction);
+      localStorage.setItem("transactions", JSON.stringify(transactions));
+      renderTransactions();
+    }
+
+    function clearInputs() {
+      amountInput.value = "";
+      commentInput.value = "";
+    }
+
+    document.getElementById("add").addEventListener("click", () => {
+      const amount = parseFloat(amountInput.value);
+      const comment = commentInput.value.trim();
+      if (isNaN(amount) || amount <= 0) return alert("Enter a valid amount!");
+      balance += amount;
+      updateBalance();
+      addTransaction("Added", amount, comment);
+      clearInputs();
+    });
+
+    document.getElementById("take").addEventListener("click", () => {
+      const amount = parseFloat(amountInput.value);
+      const comment = commentInput.value.trim();
+      if (isNaN(amount) || amount <= 0) return alert("Enter a valid amount!");
+      if (amount > balance) return alert("Insufficient balance!");
+      balance -= amount;
+      updateBalance();
+      addTransaction("Paid", -amount, comment);
+      clearInputs();
+    });
+
+    updateBalance();
+    renderTransactions();
+  </script>
+</body>
+</html>
